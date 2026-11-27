@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title>Familienplaner</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:3rem auto;max-width:32rem;padding:0 1.5rem;line-height:1.6;color:#222;background:#fff}
+h1{font-size:1.5rem}
+</style>
+</head>
+<body>
+<main>
+<h1 id="titel">Einen Moment bitte</h1>
+<p id="text" role="status">Du wirst zurück zum Familienplaner geleitet.</p>
+<noscript><p>Für das Weiterleiten braucht diese Seite JavaScript. Öffne bitte den Familienplaner wie gewohnt und tippe dort noch einmal auf „Mit Google verbinden“.</p></noscript>
+</main>
+<script>
+// Google schickt den Browser hierher; der state sagt, zu welchem Familienplaner es zurückgeht
+// (<zufall>.<ursprung als base64url>). Nur ein reiner http(s)-Ursprung wird angesprungen, sonst wäre die Seite ein offener Weiterleiter.
+(function () {
+  function ursprungLesen() {
+    var state = new URLSearchParams(location.search).get("state") || "";
+    var teile = state.split(".");
+    if (teile.length !== 2 || !teile[0] || !/^[A-Za-z0-9_-]+$/.test(teile[1])) return null;
+    try {
+      var binaer = atob(teile[1].replace(/-/g, "+").replace(/_/g, "/"));
+      var ursprung = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(binaer, function (z) { return z.charCodeAt(0); }));
+      var u = new URL(ursprung);
+      return (u.protocol === "http:" || u.protocol === "https:") && u.origin === ursprung ? ursprung : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  var ursprung = ursprungLesen();
+  if (ursprung) {
+    location.replace(ursprung + "/api/google/zurueck" + location.search);
+    return;
+  }
+  document.title = "Das hat leider nicht geklappt – Familienplaner";
+  document.getElementById("titel").textContent = "Das hat leider nicht geklappt";
+  document.getElementById("text").textContent = "Diese Seite weiß nicht, zu welchem Familienplaner sie zurückführen soll. Es wurde nichts verbunden. Öffne bitte den Familienplaner wie gewohnt und tippe dort noch einmal auf „Mit Google verbinden“.";
+})();
+</script>
+</body>
+</html>
